@@ -2,26 +2,14 @@
 const { SerialPort } = require("serialport");
 const { ReadlineParser } = require("@serialport/parser-readline");
 
-const port = new SerialPort({
-  path: "/dev/tty.usbserial-0001", // COM3, COM4, COM5, COM6 etc. auf Windows
-  baudRate: 115200,
-});
-
 /*
-Serial Ports ausgeben am Mac #
-
-ls /dev/tty.*
-ls /dev/cu.*
+Serial Ports ausgeben am Mac:
+  ls /dev/tty.*
+  ls /dev/cu.*
 
 Windows:
-Gerätemanager > Anschlüsse (COM & LPT) > Arduino Port suchen
-
+  Gerätemanager > Anschlüsse (COM & LPT) > Arduino Port suchen
 */
-
-// Store client data: { socketId: { value: 0, color: string } }
-const clients = new Map();
-
-const parser = port.pipe(new ReadlineParser({ delimiter: "\r\n" }));
 
 // --- Express and Socket.io Server Setup
 const express = require("express");
@@ -31,94 +19,109 @@ const http = require("http");
 const server = http.createServer(app);
 const SERVER_PORT = 8080;
 
-// ROUTE FÜR HAUPTSEITE > SERVED index.html file
 app.get("/", function (req, res) {
   res.sendFile(path.join(__dirname, "/www/multiplayer.html"));
 });
 
-app.use(express.static("www")); // ALLE FILES IM ORDNER STATISCH ZUR VERFÜGUNG STELLEN
+app.use(express.static("www"));
 
-// HTTP SERVER FÜR SOCKET UND HTTP --> STARTMESSAGE
 server.listen(SERVER_PORT, () => {
   console.log("Multiplayer Server started at http://localhost:" + SERVER_PORT);
 });
 
-// SOCKET IO UM DATEN AN BROWSER ZU SENDEN
 const { Server } = require("socket.io");
 const io = new Server(server);
 
-// Generate random color for client
-function getRandomColor() {
-  const colors = [
-    "#FF6B6B",
-    "#4ECDC4",
-    "#45B7D1",
-    "#FFA07A",
-    "#98D8C8",
-    "#F7DC6F",
-    "#BB8FCE",
-    "#85C1E2",
-  ];
-  return colors[Math.floor(Math.random() * colors.length)];
+// --- Game State ---
+// clients: Map<socketId, { x, y, color, name }>
+const clients = new Map();
+
+// sensorValue: 0.0–1.0 from Arduino. Simulated if no Arduino connected.
+let sensorValue = 0.5;
+
+const COLORS = [
+  "#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A",
+  "#98D8C8", "#F7DC6F", "#BB8FCE", "#85C1E2",
+];
+let colorIndex = 0;
+
+function getNextColor() {
+  return COLORS[colorIndex++ % COLORS.length];
 }
 
-// Check if all clients have value > 0
-function checkAllClientsActive() {
-  if (clients.size === 0) return false;
+// --- Serial Port (Arduino) ---
+// Uncomment and set the correct path when an Arduino is connected.
+// The Arduino should send analog sensor values as floats (0.00–1.00) over Serial.
 
-  for (let [socketId, clientData] of clients) {
-    if (clientData.value <= 0) {
-      return false;
-    }
+/*
+const port = new SerialPort({
+  path: "/dev/tty.usbserial-0001", // adjust path
+  baudRate: 115200,
+});
+const parser = port.pipe(new ReadlineParser({ delimiter: "\r\n" }));
+
+parser.on("data", (data) => {
+  const parsed = parseFloat(data);
+  if (!isNaN(parsed)) {
+    sensorValue = Math.max(0, Math.min(1, parsed));
+    broadcastState();
   }
-  return true;
-}
+});
 
-// Broadcast current state to all clients
+port.on("error", (err) => console.error("Serial error:", err.message));
+*/
+
+// Simulate sensor when no Arduino is connected (remove when using real hardware)
+let simTime = 0;
+setInterval(() => {
+  simTime += 0.02;
+  sensorValue = (Math.sin(simTime) + 1) / 2; // oscillates 0–1
+  broadcastState();
+}, 50);
+
+// --- Broadcast ---
 function broadcastState() {
-  const clientsArray = Array.from(clients.entries()).map(([id, data]) => ({
+  const playersArray = Array.from(clients.entries()).map(([id, data]) => ({
     id,
-    value: data.value,
+    x: data.x,
+    y: data.y,
     color: data.color,
+    name: data.name,
   }));
 
-  const allActive = checkAllClientsActive();
-
   io.emit("state", {
-    clients: clientsArray,
-    success: allActive,
+    players: playersArray,
+    sensorValue,
   });
 }
 
+// --- Socket.io ---
 io.on("connection", (socket) => {
   console.log("Client connected:", socket.id);
 
-  // Add new client with default value 0 and random color
+  const playerNumber = clients.size + 1;
+
   clients.set(socket.id, {
-    value: 0,
-    color: getRandomColor(),
+    x: 0.5,
+    y: 0.5,
+    color: getNextColor(),
+    name: `Player ${playerNumber}`,
   });
 
-  // Broadcast updated state
   broadcastState();
+
+  // Client sends normalized mouse position {x: 0–1, y: 0–1}
+  socket.on("move", (data) => {
+    const client = clients.get(socket.id);
+    if (!client) return;
+    client.x = Math.max(0, Math.min(1, data.x));
+    client.y = Math.max(0, Math.min(1, data.y));
+    broadcastState();
+  });
 
   socket.on("disconnect", () => {
     console.log("Client disconnected:", socket.id);
     clients.delete(socket.id);
     broadcastState();
   });
-});
-
-// RECEIVE MESSAGE FROM SERIALPORT / ARDUINO
-parser.on("data", (data) => {
-  console.log("Serial data:", data);
-
-  // Update all connected clients with the same serial value
-  // In a real multiplayer scenario, each client would have their own Arduino
-  // For demo purposes, we'll update all clients
-  for (let [socketId, clientData] of clients) {
-    clientData.value = parseInt(data) || 0;
-  }
-
-  broadcastState();
 });
