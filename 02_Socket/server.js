@@ -1,55 +1,39 @@
+// 02 – SOCKET.IO: Mehrere Browser in Echtzeit verbinden
+
 const express = require("express");
-const path = require("path");
+const http = require("http");
+const { Server } = require("socket.io");
+const os = require("os");
+
+const PORT = 8080;
 
 const app = express();
-
-const http = require("http");
-const server = http.createServer(app);
-
-const SERVER_PORT = 8080;
-
-// ROUTE FÜR HAUPTSEITE > SERVED index.html file
-app.get("/", function (req, res) {
-  res.sendFile(path.join(__dirname, "/www/index.html"));
-});
-
-app.use(express.static("www")); // ALLE FILES IM ORDNER STATISCH ZUR VERFÜGUNG STELLEN, DAMIT AUCH ASSETS UND SCRIPTE GESERVED WERDEN
-
-// HTTP SERVER FÜR SOCKET UND HTTP --> STARTMESSAGE
-server.listen(SERVER_PORT, () => {
-  console.log("Server started at http://localhost:" + SERVER_PORT);
-});
-
-// SOCKET IO
-const { Server } = require("socket.io");
-
+const server = http.createServer(app); // Ein Server für Webseiten UND Socket
 const io = new Server(server);
 
+app.use(express.static(__dirname + "/www")); // Alle Dateien aus "www" ausliefern
+
+// Jemand öffnet die Seite
 io.on("connection", (socket) => {
-  console.log("a user connected", socket.id);
+  console.log("Verbunden:", socket.id);
 
-  // EMIT MESSAGE TO EVERYONE CONNECTED:
-  // io.emit("message", {
-  //   msg: "New User Connected!",
-  //   id: socket.id,
-  // });
-
-  // // ADD LISTENERS HERE:
-  socket.on("test", (msg) => {
-    console.log("test message: " + msg);
-
-    // EMIT MESSAGE TO THE SPECIFIC CLIENT:
-    socket.emit("message", {
-      msg: "Hello Client!",
-      value: 1234,
-      online: true,
-    });
+  // Mausposition empfangen und an ALLE ANDEREN weitergeben
+  socket.on("maus", (daten) => {
+    socket.broadcast.emit("maus", { id: socket.id, x: daten.x, y: daten.y });
   });
 
-  socket.on("mouse", (msg) => {
-    console.log("message: " + msg);
-
-    // EMIT MESSAGE TO THE ALL OTHER CLIENTS:
-    socket.broadcast.emit("mouse", msg);
+  // Jemand schließt die Seite → allen anderen Bescheid geben
+  socket.on("disconnect", () => {
+    io.emit("weg", socket.id);
   });
+});
+
+server.listen(PORT, () => {
+  console.log(`Server läuft: http://localhost:${PORT}`);
+  // Adresse für andere Geräte im selben WLAN
+  for (const netz of Object.values(os.networkInterfaces()).flat()) {
+    if (netz.family === "IPv4" && !netz.internal) {
+      console.log(`Im WLAN:      http://${netz.address}:${PORT}`);
+    }
+  }
 });

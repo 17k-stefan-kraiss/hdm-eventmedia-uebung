@@ -1,28 +1,32 @@
 <!doctype html>
-<html lang="">
+<html lang="de">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Socket Example</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>02 Socket</title>
     <style>
       body {
-        padding: 0;
         margin: 0;
+        height: 100vh;
+        font-family: sans-serif;
+        overflow: hidden;
       }
-      .mouse {
+      .maus {
         position: absolute;
-        display: block;
-        background-color: hotpink;
         width: 30px;
         height: 30px;
+        border-radius: 50%;
+        background: hotpink;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
       }
     </style>
-    <script src="./js/socket.io.min.js"></script>
   </head>
-
   <body>
-    <button id="test">Test</button>
-    <div id="myMouse" class="mouse"></div>
+    <p>Bewege die Maus – alle anderen sehen dich.</p>
+
+    <!-- Diese Datei liefert der Socket.IO-Server automatisch aus -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="sketch.js"></script>
   </body>
-  <script src="sketch.js"></script>
 </html>

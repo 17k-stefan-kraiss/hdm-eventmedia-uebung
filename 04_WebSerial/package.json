@@ -1,0 +1,14 @@
+{
+  "name": "04-webserial",
+  "version": "1.0.0",
+  "description": "ESP im Browser per Web Serial, vernetzt über Socket.IO",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "license": "ISC"
+}
