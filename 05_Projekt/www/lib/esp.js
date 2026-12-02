@@ -12,7 +12,8 @@
 
 const MAX_AN_ZEIT = 5000; // Sicherheit: Öffner geht nach spätestens 5 s aus
 
-const socket = io();
+// Ohne Server (Datei per Doppelklick geöffnet) gibt es kein Socket.IO → nur ESP, keine Vernetzung
+const socket = typeof io === "function" ? io() : null;
 const tasterFunktionen = [];
 let gedrueckt = false;
 let schreiber = null;
@@ -40,11 +41,11 @@ function aktorPuls(millisekunden = 1000) {
 }
 
 function senden(name, daten) {
-  socket.emit(name, daten);
+  socket?.emit(name, daten);
 }
 
 function empfangen(name, funktion) {
-  socket.on(name, funktion);
+  socket?.on(name, funktion);
 }
 
 // ---------- Ab hier: Technik im Hintergrund ----------
@@ -98,6 +99,7 @@ function statusAnzeigen(meldung) {
   leiste.innerHTML = `
     ${verbunden ? "" : '<button id="esp-verbinden">ESP verbinden</button>'}
     <span>${meldung || (verbunden ? "ESP verbunden" : "Simulation: Leertaste = Taster")}</span>
+    ${socket ? "" : '<span style="color:#888">ohne Server</span>'}
     <span>Taster ${gedrueckt ? "●" : "○"}</span>
     <span style="color:${aktorAn ? "#4f4" : "#888"}">Öffner ${aktorAn ? "AN" : "AUS"}</span>`;
   document.getElementById("esp-verbinden")?.addEventListener("click", async () => {

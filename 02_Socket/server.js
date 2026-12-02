@@ -30,10 +30,10 @@ io.on("connection", (socket) => {
 
 server.listen(PORT, () => {
   console.log(`Server läuft: http://localhost:${PORT}`);
-  // Adresse für andere Geräte im selben WLAN
+  // Adresse für andere Geräte im selben Netzwerk
   for (const netz of Object.values(os.networkInterfaces()).flat()) {
     if (netz.family === "IPv4" && !netz.internal) {
-      console.log(`Im WLAN:      http://${netz.address}:${PORT}`);
+      console.log(`Im Netz:      http://${netz.address}:${PORT}`);
     }
   }
 });

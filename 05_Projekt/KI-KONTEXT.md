@@ -38,8 +38,9 @@ empfangen("name", (daten) => { ... }); // Nachricht von anderen Browsern empfang
 ## Hardware
 
 - ESP mit einem Taster (Eingang) und einem Relais mit elektrischem Öffner (Ausgang, Stift dreht sich um 90°).
-- Verbindung per USB, Web Serial im Browser (nur Chrome oder Edge, nur über `http://localhost:8080`).
+- Verbindung per USB, Web Serial im Browser (nur Chrome oder Edge, über `http://localhost:8080` oder `www/index.html` per Doppelklick).
 - Andere Geräte (Handys, Laptops) können über `http://<IP-des-Laptops>:8080` mitmachen – ohne ESP, aber mit `senden`/`empfangen`.
+- Ohne laufenden Server (Datei per Doppelklick) funktionieren Taster und Öffner, `senden`/`empfangen` tun dann aber nichts.
 
 ---
 

@@ -1,6 +1,6 @@
 // 03 – HARDWARE AM SERVER
 // Der ESP hängt am Rechner, auf dem Node läuft.
-// Alle Browser (auch Handys im WLAN) sehen den Taster und können den Öffner schalten.
+// Alle Browser (auch Handys im selben Netz) sehen den Taster und können den Öffner schalten.
 
 const express = require("express");
 const http = require("http");
@@ -64,7 +64,7 @@ server.listen(PORT, () => {
   console.log(`Server läuft: http://localhost:${PORT}`);
   for (const netz of Object.values(os.networkInterfaces()).flat()) {
     if (netz.family === "IPv4" && !netz.internal) {
-      console.log(`Im WLAN:      http://${netz.address}:${PORT}`);
+      console.log(`Im Netz:      http://${netz.address}:${PORT}`);
     }
   }
   espVerbinden();

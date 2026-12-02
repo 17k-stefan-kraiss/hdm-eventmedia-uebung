@@ -1,4 +1,4 @@
-// 04 – HARDWARE IM BROWSER (Web Serial) + VERNETZUNG
+// 05 – PROJEKTVORLAGE: HARDWARE IM BROWSER (Web Serial) + VERNETZUNG
 // Dieser Server muss nicht verändert werden.
 // Er liefert die Webseite aus und leitet jede Nachricht an alle anderen Browser weiter.
 
@@ -25,7 +25,7 @@ server.listen(PORT, () => {
   console.log(`Server läuft: http://localhost:${PORT}   ← hier funktioniert Web Serial`);
   for (const netz of Object.values(os.networkInterfaces()).flat()) {
     if (netz.family === "IPv4" && !netz.internal) {
-      console.log(`Im WLAN:      http://${netz.address}:${PORT}   ← für Handys & andere Laptops`);
+      console.log(`Im Netz:      http://${netz.address}:${PORT}   ← für Handys & andere Laptops`);
     }
   }
 });
