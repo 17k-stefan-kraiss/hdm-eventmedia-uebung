@@ -31,7 +31,7 @@ parser.on("data", (data) => {
 });
 
 // ---  ab hier Server Code um Daten weiterzuleiten
-/*
+
 const express = require("express");
 const path = require("path");
 const app = express();
@@ -72,4 +72,4 @@ io.on("connection", (socket) => {
 parser.on("data", (data) => {
   //console.log("data:", data);
   io.emit("message", data); // Daten an Frontend weiter senden
-}); */
+});

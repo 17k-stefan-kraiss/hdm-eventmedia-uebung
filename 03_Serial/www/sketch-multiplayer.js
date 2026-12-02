@@ -2,11 +2,13 @@
 var socket = io();
 
 let players = [];
-let sensorValue = 0.5;
+let sensorRaw = 0;
+let sensorMax = 1000;
 
 socket.on("state", function (data) {
   players = data.players;
-  sensorValue = data.sensorValue;
+  sensorRaw = data.sensorRaw;
+  sensorMax = data.sensorMax;
 });
 
 // Send normalized mouse position to server
@@ -25,8 +27,8 @@ const ZONE_RADIUS = 80;     // px radius of the target zone
 const PLAYER_RADIUS = 18;   // px radius of each player dot
 
 function getZoneCenter() {
-  // sensorValue (0–1) maps to x position across the canvas
-  const zx = map(sensorValue, 0, 1, ZONE_RADIUS, width - ZONE_RADIUS);
+  // map raw sensor value against running max so the range auto-scales
+  const zx = map(sensorRaw, 0, sensorMax, ZONE_RADIUS, width - ZONE_RADIUS);
   const zy = height / 2;
   return { x: zx, y: zy };
 }
@@ -73,11 +75,12 @@ function draw() {
   fill(50);
   rect(20, barY, 20, barH, 4);
   fill(allInside ? color(0, 255, 120) : color(255, 180, 0));
-  const fillH = sensorValue * barH;
+  const fillH = (sensorRaw / sensorMax) * barH;
   rect(20, barY + barH - fillH, 20, fillH, 4);
   fill(160);
   textSize(11);
   text("sensor", 30, barY - 14);
+  text(Math.round(sensorRaw), 30, barY + barH + 14);
 
   // --- Draw target zone ---
   const zoneAlpha = allInside ? 255 : 160;

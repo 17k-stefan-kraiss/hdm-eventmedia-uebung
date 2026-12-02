@@ -36,12 +36,20 @@ const io = new Server(server);
 // clients: Map<socketId, { x, y, color, name }>
 const clients = new Map();
 
-// sensorValue: 0.0–1.0 from Arduino. Simulated if no Arduino connected.
-let sensorValue = 0.5;
+// Raw sensor value from Arduino (starts at 0, no fixed ceiling).
+// sensorMax tracks the highest value seen so far for auto-scaling.
+let sensorRaw = 0;
+let sensorMax = 1000; // initial guess, grows as needed
 
 const COLORS = [
-  "#FF6B6B", "#4ECDC4", "#45B7D1", "#FFA07A",
-  "#98D8C8", "#F7DC6F", "#BB8FCE", "#85C1E2",
+  "#FF6B6B",
+  "#4ECDC4",
+  "#45B7D1",
+  "#FFA07A",
+  "#98D8C8",
+  "#F7DC6F",
+  "#BB8FCE",
+  "#85C1E2",
 ];
 let colorIndex = 0;
 
@@ -53,7 +61,6 @@ function getNextColor() {
 // Uncomment and set the correct path when an Arduino is connected.
 // The Arduino should send analog sensor values as floats (0.00–1.00) over Serial.
 
-/*
 const port = new SerialPort({
   path: "/dev/tty.usbserial-0001", // adjust path
   baudRate: 115200,
@@ -62,22 +69,23 @@ const parser = port.pipe(new ReadlineParser({ delimiter: "\r\n" }));
 
 parser.on("data", (data) => {
   const parsed = parseFloat(data);
-  if (!isNaN(parsed)) {
-    sensorValue = Math.max(0, Math.min(1, parsed));
+  if (!isNaN(parsed) && parsed >= 0) {
+    sensorRaw = parsed;
+    if (parsed > sensorMax) sensorMax = parsed;
     broadcastState();
   }
 });
 
 port.on("error", (err) => console.error("Serial error:", err.message));
-*/
 
 // Simulate sensor when no Arduino is connected (remove when using real hardware)
-let simTime = 0;
-setInterval(() => {
-  simTime += 0.02;
-  sensorValue = (Math.sin(simTime) + 1) / 2; // oscillates 0–1
-  broadcastState();
-}, 50);
+// let simTime = 0;
+// setInterval(() => {
+//   simTime += 0.02;
+//   sensorRaw = ((Math.sin(simTime) + 1) / 2) * 4000; // oscillates 0–4000
+//   if (sensorRaw > sensorMax) sensorMax = sensorRaw;
+//   broadcastState();
+// }, 50);
 
 // --- Broadcast ---
 function broadcastState() {
@@ -91,7 +99,8 @@ function broadcastState() {
 
   io.emit("state", {
     players: playersArray,
-    sensorValue,
+    sensorRaw,
+    sensorMax,
   });
 }
 
